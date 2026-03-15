@@ -12,6 +12,8 @@
     "astro": "astro"
   },
   "dependencies": {
-    "astro": "^6.0.4"
+    "@fontsource/eb-garamond": "^5.2.7",
+    "astro": "^6.0.4",
+    "swiper": "^12.1.2"
   }
 }

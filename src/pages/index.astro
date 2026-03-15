@@ -1,17 +1,368 @@
 ---
+import Layout from '../layouts/Layout.astro';
 
+const numPages = 22;
+// InDesign style: [Blank, Cover] -> [Page2, Page3] -> ... -> [Back Cover, Blank]
+let pages: string[] = [];
+pages.push("blank"); // Insert blank left for cover spread
+for(let i = 1; i <= numPages; i++) {
+	pages.push(`/zine-compress/${i}.png`);
+}
+pages.push("blank"); // Insert blank right for back cover spread
+
+// Milestones: based on exact Page Number (1 to 22)
+const milestones = [
+	{ page: 1 },  // Cover (Page 1)
+	{ page: 8 },  // Spread 8
+	{ page: 16 }, // Spread 16
+	{ page: 22 }  // Back Cover (Page 22)
+];
+
+const processedMilestones = milestones.map(ms => {
+	// 21 is the total gap (22 - 1)
+	const percent = ((ms.page - 1) / 21) * 100;
+	return {
+		...ms,
+		leftPosition: Math.min(Math.max(percent, 0), 100)
+	};
+});
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<Layout title="Porosity Digital Zine">
+	<div class="reader-container">
+		
+		<!-- Custom Minimalist Pagination (TOP) -->
+		<nav class="custom-pagination">
+			<div class="timeline-container">
+				<div class="timeline-line"></div>
+				<!-- Progress Fill -->
+				<div class="timeline-progress" id="timeline-progress"></div>
+				
+				<div class="timeline-nodes">
+					{processedMilestones.map((ms) => (
+						<div 
+							class="timeline-node" 
+							data-target-page={ms.page} 
+							style={`left: ${ms.leftPosition}%; /* Exact proportionate position */`}
+						>
+							<div class="node-circle"></div>
+						</div>
+					))}
+				</div>
+			</div>
+		</nav>
+
+		<!-- Swiper Container -->
+		<main class="swiper-wrapper-container">
+			<div class="swiper porosity-swiper w-full h-full">
+				<div class="swiper-wrapper">
+					{pages.map((imgSrc, index) => {
+						if (imgSrc === "blank") {
+							return (
+								<!-- We do not use display none anymore, to maintain Swiper DOM integrity -->
+								<div class="swiper-slide blank-slide flex-center" data-index={index}></div>
+							);
+						} else {
+							// Determine true page number string
+							const pageNum = imgSrc.replace(/[^0-9]/g, '');
+							return (
+								<div class="swiper-slide flex-center" data-index={index} data-page={pageNum}>
+									<img src={imgSrc} alt={`Page ${pageNum}`} class="slide-img" />
+								</div>
+							);
+						}
+					})}
+				</div>
+			</div>
+		</main>
+
+	</div>
+</Layout>
+
+<style>
+	:global(html), :global(body) {
+		margin: 0;
+		padding: 0;
+		width: 100%;
+		height: 100%;
+		background-color: #f7f7f7;
+		color: #222;
+		overflow: hidden; 
+	}
+
+	.reader-container {
+		width: 100%;
+		height: 100dvh; 
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+		position: relative;
+	}
+
+	/* CUSTOM PAGINATION - TOP */
+	.custom-pagination {
+		height: 60px;
+		flex: 0 0 60px; /* strict 60px height */
+		width: 100%;
+		background-color: transparent;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		z-index: 10;
+		padding: 0;
+	}
+
+	.timeline-container {
+		position: relative;
+		width: 80vw; 
+		height: 100%;
+		max-width: 800px; 
+	}
+
+	.timeline-line {
+		position: absolute;
+		left: 0;
+		right: 0;
+		height: 2px;
+		background: rgba(0, 0, 0, 0.1);
+		top: 50%;
+		transform: translateY(-50%);
+		border-radius: 1px;
+	}
+
+	.timeline-progress {
+		position: absolute;
+		left: 0;
+		height: 2px;
+		background: #5B7F3B;
+		top: 50%;
+		transform: translateY(-50%);
+		width: 0%; 
+		transition: width 0.3s ease-out;
+		border-radius: 1px;
+		z-index: 1;
+	}
+
+	.timeline-nodes {
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: 0;
+		height: 100%;
+		pointer-events: none; 
+		z-index: 2;
+	}
+
+	.timeline-node {
+		position: absolute;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		pointer-events: auto; 
+		cursor: pointer;
+		transform: translateX(-50%);
+		height: 100%;
+		width: 30px; 
+	}
+
+	.node-circle {
+		width: 10px; 
+		height: 10px;
+		border-radius: 50%;
+		background: #ddd;
+		border: 1px solid rgba(0,0,0,0.15);
+		transition: all 0.3s ease;
+	}
+
+	.timeline-node.passed .node-circle {
+		background: #5B7F3B;
+		border-color: #5B7F3B;
+	}
+
+	.timeline-node.active .node-circle {
+		background: #2E4A2B;
+		border-color: #2E4A2B;
+		transform: scale(1.4);
+	}
+
+	.timeline-node:hover .node-circle {
+		transform: scale(1.4);
+	}
+
+	/* SWIPER LAYOUT */
+	.swiper-wrapper-container {
+		width: 100%;
+		flex: 1; 
+		min-height: 0; 
+		padding: 10px 0; 
+		box-sizing: border-box;
+	}
+
+	.swiper {
+		width: 100%;
+		height: 100%;
+	}
+
+	.swiper-slide {
+		display: flex;
+		justify-content: center;
+		align-items: center;
+		box-sizing: border-box;
+		background: transparent;
+		height: 100%;
+		padding: 0; 
+	}
+
+	.slide-img {
+		width: 100%;
+		height: 100%;
+		object-fit: contain; 
+	}
+
+	@media (min-width: 768px) {
+		.swiper-slide:nth-child(odd) .slide-img {
+			/* Odd index (DOM node 1, 3, 5) -> Left Page. Anchors to Right edge (Spine) */
+			object-position: right center;
+		}
+		.swiper-slide:nth-child(even) .slide-img {
+			/* Even index (DOM node 2, 4, 6) -> Right Page. Anchors to Left edge (Spine) */
+			object-position: left center;
+		}
+	}
+
+	@media (max-width: 767px) {
+		.slide-img {
+			object-position: center center;
+		}
+	}
+
+	.blank-slide {
+		background: transparent;
+	}
+
+</style>
+
+<script>
+	import Swiper from 'swiper';
+	import { Keyboard, Mousewheel } from 'swiper/modules';
+
+	document.addEventListener('DOMContentLoaded', () => {
+
+		let isMobile = window.innerWidth < 768;
+
+		const swiper = new Swiper(".porosity-swiper", {
+			modules: [Keyboard, Mousewheel],
+			// Start immediately on Index 1 (Cover) if Mobile, so they don't load a blank screen.
+			// Desktop starts at 0, revealing [0: Blank, 1: Cover]
+			initialSlide: isMobile ? 1 : 0,
+			slidesPerView: 2, 
+			spaceBetween: 0,
+			slidesPerGroup: 2, 
+			keyboard: { enabled: true },
+			mousewheel: {
+				forceToAxis: true,
+			},
+			grabCursor: true, 
+			speed: 600, 
+			breakpoints: {
+				320: {
+					slidesPerView: 1,
+					slidesPerGroup: 1
+				},
+				768: {
+					slidesPerView: 2,
+					slidesPerGroup: 2
+				}
+			},
+			on: {
+				resize: function() {
+					isMobile = window.innerWidth < 768;
+					updateTimeline();
+				}
+			}
+		});
+
+		const progressBar = document.getElementById('timeline-progress');
+		const nodes = document.querySelectorAll('.timeline-node');
+		
+		function updateTimeline() {
+			if (!progressBar) return;
+			
+			// We can perfectly map activeIndex natively now because blank slides exist physically on all screens.
+			let activeIdx = swiper.activeIndex;
+			
+			// Desktop activeIdx: 0, 2, 4, 6... 22
+			// Mobile activeIdx: 1, 2, 3... 22 (0 is left-swipable blank, 23 is right-swipable blank)
+			
+			// Determine Current Active Page (P)
+			// If activeIdx is 0 (Desktop or user forced mobile left), the leftmost visible page is 1.
+			let P = activeIdx === 0 ? 1 : activeIdx;
+			
+			if (P > 22) P = 22; // cap back-cover
+
+			// Calculate progress 0% to 100%
+			const progressPercentage = ((P - 1) / 21) * 100;
+			progressBar.style.width = `${Math.min(Math.max(progressPercentage, 0), 100)}%`;
+
+			// Adjust node states
+			nodes.forEach(node => {
+				const targetPage = parseInt(node.getAttribute('data-target-page') || "1");
+				
+				node.classList.remove('active', 'passed');
+
+				if (P > targetPage) {
+					node.classList.add('passed');
+				}
+				
+				// Calculate if targetPage is currently within the visible viewport bounds
+				let views = swiper.params.slidesPerView || 1;
+				let isVisible = false;
+				
+				for(let i = 0; i < views; i++) {
+					let visibleDOMIndex = activeIdx + i;
+					// TargetPage directly maps to its DOM index (Because DOM 1 == Page 1)
+					if (visibleDOMIndex === targetPage) {
+						isVisible = true;
+					}
+				}
+
+				if (isVisible) {
+					node.classList.add('active');
+					node.classList.remove('passed'); 
+				}
+			});
+		}
+
+		swiper.on('slideChange', updateTimeline);
+		updateTimeline(); // Init
+
+		// Click listeners
+		nodes.forEach(node => {
+			node.addEventListener('click', () => {
+				let targetPage = parseInt(node.getAttribute('data-target-page') || "1");
+				
+				let slideTarget;
+				
+				// On Desktop, sliding to `targetPage` puts it on the Left.
+				// If `targetPage` is 1 (Cover), it belongs on the Right. So we slide to 0.
+				if (!isMobile && targetPage === 1) {
+					slideTarget = 0;
+				} else {
+					// We must ensure Desktop slides always land on an EVEN index
+					// Even indices (0, 2, 4, 8) act as the Left side of the spread.
+					if (!isMobile && targetPage % 2 !== 0) {
+						slideTarget = targetPage - 1; 
+					} else {
+						slideTarget = targetPage;
+					}
+				}
+
+				if (slideTarget < 0) slideTarget = 0;
+				if (slideTarget >= swiper.slides.length) slideTarget = swiper.slides.length - 1;
+
+				swiper.slideTo(slideTarget, 800); 
+			});
+		});
+
+	});
+</script>
